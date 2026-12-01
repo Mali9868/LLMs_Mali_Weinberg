@@ -1,0 +1,12 @@
+# מפתח API — אסור להעלות לגיט
+api_key.txt
+.env
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# הגדרות מקומיות של Claude
+.claude/settings.local.json

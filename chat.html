@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>צ'אט עם העוזר החכם</title>
+<meta name="description" content="שיחה בזמן אמת עם עוזר חכם: שואלים בעברית וקבלים תשובה שמוצגת מילה אחר מילה." />
+<meta name="theme-color" content="#0A2C59" />
+<meta property="og:title" content="צ'אט עם העוזר החכם" />
+<meta property="og:description" content="שיחה בזמן אמת עם עוזר חכם בעברית." />
+
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700&display=swap" rel="stylesheet" />
+
+<!-- Tailwind (CDN). הטוקנים כאן הם מקור האמת ומתועדים ב-DESIGN-SYSTEM.md -->
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+  tailwind.config = {
+    theme: {
+      extend: {
+        fontFamily: { sans: ['Heebo', '"Segoe UI"', 'Arial', 'sans-serif'] },
+        colors: {
+          ink:     { DEFAULT: '#0A2C59', deep: '#001C4A', soft: '#173F73' },
+          canvas:  '#EEF2F7',
+          tint:    '#E6EEF7',
+          line:    '#CBD5E1',
+          control: '#64748B',
+          muted:   '#475569',
+          accent:  { DEFAULT: '#0B9B77', cyan: '#00C4E1' },
+          danger:  { DEFAULT: '#991B1B', tint: '#FEF2F2', line: '#FECACA' },
+        },
+        borderRadius: { sm: '8px', md: '16px', lg: '24px' },
+        boxShadow: {
+          card:  '0 1px 2px rgba(10,44,89,.06), 0 8px 24px rgba(10,44,89,.08)',
+          press: '0 1px 2px rgba(10,44,89,.12)',
+        },
+      },
+    },
+  };
+</script>
+<style type="text/tailwindcss">
+  @layer components {
+    .bubble { @apply max-w-[88%] sm:max-w-[78%] min-w-0 px-4 py-2.5 text-base leading-relaxed
+                      whitespace-pre-wrap break-words animate-rise; }
+    .bubble-user  { @apply self-start bg-ink text-white rounded-md rounded-br-sm; }
+    .bubble-bot   { @apply self-end bg-tint text-ink rounded-md rounded-bl-sm; }
+    .bubble-error { @apply self-center max-w-full bg-danger-tint text-danger text-sm
+                           border border-danger-line rounded-sm; }
+    .dots { @apply inline-flex items-center gap-1 h-6; }
+    .dots i { @apply block w-1.5 h-1.5 rounded-full bg-ink/60 animate-pulse; }
+    .dots i:nth-child(2) { animation-delay: .15s; }
+    .dots i:nth-child(3) { animation-delay: .3s; }
+  }
+  @keyframes rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+  .animate-rise { animation: rise .22s ease-out both; }
+  @media (prefers-reduced-motion: reduce) {
+    .animate-rise, .dots i { animation: none !important; }
+    html { scroll-behavior: auto !important; }
+  }
+</style>
+</head>
+<body class="min-h-dvh bg-canvas text-ink font-sans antialiased flex justify-center sm:p-6">
+
+<main class="w-full sm:max-w-3xl h-dvh sm:h-[calc(100dvh-3rem)] flex flex-col min-w-0
+             bg-white sm:rounded-lg sm:shadow-card overflow-hidden">
+
+  <header class="flex items-center gap-3 px-4 sm:px-6 py-3 bg-ink text-white shrink-0">
+    <div class="min-w-0 flex-1">
+      <h1 class="text-lg font-bold leading-tight truncate">צ'אט עם העוזר החכם</h1>
+      <p class="flex items-center gap-1.5 text-sm text-white/80">
+        <span id="dot" class="w-2 h-2 rounded-full bg-white/40" aria-hidden="true"></span>
+        <span id="status">בודק חיבור…</span>
+      </p>
+    </div>
+    <button id="clear" type="button"
+      class="shrink-0 min-h-[44px] px-3 rounded-sm text-sm font-medium text-white/90
+             hover:bg-white/10 focus-visible:outline focus-visible:outline-2
+             focus-visible:outline-offset-2 focus-visible:outline-white transition-colors">
+      שיחה חדשה
+    </button>
+  </header>
+
+  <section id="messages" aria-label="השיחה" aria-live="polite"
+       class="flex-1 min-h-0 overflow-y-auto overscroll-contain px-4 sm:px-6 py-5 flex flex-col gap-3 scroll-smooth">
+    <div id="hint" class="m-auto max-w-xs text-center">
+      <div class="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-md bg-tint" aria-hidden="true">
+        <span class="block h-2 w-2 rounded-full bg-accent"></span>
+      </div>
+      <p class="text-lg font-bold">במה אפשר לעזור היום?</p>
+      <p class="mt-1 text-sm text-muted">כתבו הודעה למטה. Enter שולח, Shift+Enter יורד שורה.</p>
+    </div>
+  </section>
+
+  <form id="form" class="flex items-end gap-2 px-4 sm:px-6 py-3 border-t border-line bg-white shrink-0">
+    <label for="input" class="sr-only">הודעה</label>
+    <textarea id="input" rows="1" placeholder="כתבו הודעה…" autocomplete="off"
+      class="flex-1 min-w-0 resize-none min-h-[44px] max-h-[140px] px-4 py-2.5 rounded-md
+             border border-control bg-white text-base leading-relaxed text-ink
+             placeholder:text-muted outline-none transition-shadow
+             focus:border-ink focus:ring-2 focus:ring-accent"></textarea>
+    <button id="send" type="submit"
+      class="shrink-0 min-w-[88px] min-h-[44px] px-5 rounded-md bg-ink text-white text-base font-bold
+             shadow-press hover:bg-ink-soft active:bg-ink-deep transition-colors
+             focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">שלח</button>
+  </form>
+</main>
+
+<script>
+(function () {
+  "use strict";
+
+  // כשהדף מוגש ע"י FastAPI הכתובות יחסיות; בפתיחה כקובץ - localhost.
+  const BASE = location.protocol === "file:" ? "http://localhost:8000" : "";
+  const API_URL = BASE + "/api/chat";
+  const HEALTH_URL = BASE + "/api/health";
+
+  const messagesEl = document.getElementById("messages");
+  const formEl     = document.getElementById("form");
+  const inputEl    = document.getElementById("input");
+  const sendBtn    = document.getElementById("send");
+  const statusEl   = document.getElementById("status");
+  const dotEl      = document.getElementById("dot");
+  const clearBtn   = document.getElementById("clear");
+  const hintHTML   = document.getElementById("hint").outerHTML;
+
+  /** @type {{role: "user"|"assistant", content: string}[]} */
+  let history = [];
+  let controller = null;
+
+  const BUSY_CLASSES = ["bg-danger", "hover:bg-danger"];
+  const IDLE_CLASSES = ["bg-ink", "hover:bg-ink-soft"];
+
+  function setConnection(state) {
+    const map = {
+      ok:      ["מחובר", "bg-accent"],
+      nokey:   ["חסר מפתח API בשרת", "bg-white/40"],
+      offline: ["השרת לא זמין", "bg-white/40"],
+      busy:    ["התשובה מגיעה…", "bg-accent-cyan"],
+    };
+    const [label, color] = map[state];
+    statusEl.textContent = label;
+    dotEl.className = "w-2 h-2 rounded-full " + color;
+  }
+
+  let connection = "ok";
+  async function checkHealth() {
+    try {
+      const res = await fetch(HEALTH_URL, { cache: "no-store" });
+      const data = await res.json();
+      connection = data.has_key ? "ok" : "nokey";
+    } catch {
+      connection = "offline";
+    }
+    if (!controller) setConnection(connection);
+  }
+
+  function addBubble(kind) {
+    const hint = document.getElementById("hint");
+    if (hint) hint.remove();
+    const el = document.createElement("div");
+    el.className = "bubble bubble-" + kind;
+    if (kind === "bot") {
+      el.innerHTML = '<span class="dots" role="status" aria-label="העוזר כותב"><i></i><i></i><i></i></span>';
+    }
+    messagesEl.appendChild(el);
+    return el;
+  }
+
+  function scrollToBottom() {
+    messagesEl.scrollTop = messagesEl.scrollHeight;
+  }
+
+  function setBusy(busy) {
+    sendBtn.textContent = busy ? "עצור" : "שלח";
+    sendBtn.classList.remove(...(busy ? IDLE_CLASSES : BUSY_CLASSES));
+    sendBtn.classList.add(...(busy ? BUSY_CLASSES : IDLE_CLASSES));
+    sendBtn.type = busy ? "button" : "submit";
+    setConnection(busy ? "busy" : connection);
+  }
+
+  function autoGrow() {
+    inputEl.style.height = "auto";
+    inputEl.style.height = Math.min(inputEl.scrollHeight, 140) + "px";
+  }
+
+  async function send() {
+    const text = inputEl.value.trim();
+    if (!text || controller) return;
+
+    history.push({ role: "user", content: text });
+    addBubble("user").textContent = text;
+    inputEl.value = "";
+    inputEl.style.height = "auto";
+
+    const bubble = addBubble("bot");
+    scrollToBottom();
+
+    controller = new AbortController();
+    setBusy(true);
+
+    let received = false;
+
+    try {
+      const res = await fetch(API_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ messages: history }),
+        signal: controller.signal,
+      });
+
+      if (!res.ok || !res.body) throw new Error("HTTP " + res.status);
+
+      const reader = res.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = "";
+      let answer = "";
+
+      outer: while (true) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+
+        // פיצול לפי גבול אירוע SSE
+        const parts = buffer.split("\n\n");
+        buffer = parts.pop() || "";
+
+        for (const part of parts) {
+          let data = null;
+          for (const line of part.split("\n")) {
+            if (line.startsWith("data:")) {
+              data = (data === null ? "" : data + "\n") + line.slice(5).trimStart();
+            }
+          }
+          if (data === null) continue;
+          if (data === "[DONE]") break outer;
+
+          let evt;
+          try { evt = JSON.parse(data); }
+          catch { evt = { text: data }; }
+
+          if (evt.error) {
+            bubble.remove();
+            addBubble("error").textContent = "שגיאה: " + evt.error;
+            scrollToBottom();
+            controller.abort();
+            break outer;
+          }
+
+          if (evt.text) {
+            received = true;
+            answer += evt.text;
+            bubble.textContent = answer;
+            scrollToBottom();
+          }
+        }
+      }
+
+      if (answer) {
+        history.push({ role: "assistant", content: answer });
+      } else if (!received && bubble.isConnected) {
+        bubble.remove();
+        addBubble("error").textContent = "לא התקבלה תשובה מהשרת";
+      }
+    } catch (err) {
+      if (err.name === "AbortError") {
+        // עצירה ידנית: שומרים את מה שהתקבל עד כה
+        if (bubble.isConnected) {
+          if (bubble.textContent) {
+            history.push({ role: "assistant", content: bubble.textContent });
+          } else {
+            bubble.remove();
+          }
+        }
+      } else {
+        bubble.remove();
+        addBubble("error").textContent =
+          "שגיאת תקשורת — האם השרת (main.py) פועל?";
+        connection = "offline";
+      }
+    } finally {
+      controller = null;
+      setBusy(false);
+      inputEl.focus();
+    }
+  }
+
+  function resetChat() {
+    if (controller) controller.abort();
+    history = [];
+    messagesEl.innerHTML = hintHTML;
+    inputEl.focus();
+  }
+
+  // Enter שולח, Shift+Enter יורד שורה
+  inputEl.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && !e.shiftKey && !e.isComposing) {
+      e.preventDefault();
+      if (!controller) send();
+    }
+  });
+  inputEl.addEventListener("input", autoGrow);
+
+  formEl.addEventListener("submit", (e) => {
+    e.preventDefault();
+    if (controller) controller.abort();
+    else send();
+  });
+  sendBtn.addEventListener("click", () => { if (controller) controller.abort(); });
+  clearBtn.addEventListener("click", resetChat);
+
+  checkHealth();
+  inputEl.focus();
+})();
+</script>
+</body>
+</html>
